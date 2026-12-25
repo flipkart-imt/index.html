@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transit Bin HHD Audit</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a30; --card-2:#182340; --border:rgba(255,255,255,.10); --text:#eef2ff; --muted:#9aa8cc; --accent:#7c5cff; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:radial-gradient(circle at top,#1d1646 0%,var(--bg) 55%); color:var(--text); min-height:100vh; }
+    .wrap { max-width:1020px; margin:0 auto; padding:18px 14px 36px; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; padding:14px 16px; background:var(--card); border:1px solid var(--border); border-radius:14px; }
+    .brand h1 { margin:0; font-size:18px; } .brand span { font-size:12px; color:var(--muted); }
+    .pill { padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700; background:rgba(124,92,255,.18); border:1px solid rgba(124,92,255,.4); color:#dcd4ff; white-space:nowrap; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 12px 30px rgba(0,0,0,.28); }
+    .login-box { max-width:460px; margin:26px auto 12px; }
+    .tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; background:var(--bg); padding:6px; border-radius:12px; margin-bottom:16px; }
+    .tab { border:none; background:transparent; color:var(--muted); padding:10px; border-radius:9px; font-weight:700; cursor:pointer; }
+    .tab.active { background:var(--accent); color:#fff; }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 5px; font-weight:600; }
+    input, select { width:100%; padding:12px 13px; border-radius:10px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:14px; outline:none; }
+    .readonly-box { opacity:.9; cursor:not-allowed; border-color:rgba(245,158,11,.35); }
+    .btn { width:100%; margin-top:14px; padding:12px 14px; border:none; border-radius:11px; font-weight:700; font-size:14px; cursor:pointer; color:#fff; background:linear-gradient(135deg,#7c5cff,#5b3df5); }
+    .btn.green { background:linear-gradient(135deg,#10b981,#059669); }
+    .btn.ghost { width:auto; margin-top:0; padding:8px 12px; font-size:12px; background:var(--card-2); border:1px solid var(--border); }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    @media (max-width:820px){ .grid-4{grid-template-columns:1fr 1fr;} }
+    @media (max-width:680px){ .grid-2,.grid-3,.grid-4{grid-template-columns:1fr;} }
+    .kpi { background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:12px; }
+    .kpi .k { font-size:11px; color:var(--muted); } .kpi .v { font-size:20px; font-weight:800; margin-top:4px; }
+    .progress-wrap { margin-top:12px; background:var(--bg); border-radius:999px; height:10px; overflow:hidden; border:1px solid var(--border); }
+    .progress-bar { height:100%; width:0%; background:linear-gradient(90deg,#7c5cff,#10b981); transition:width .25s ease; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+    th, td { padding:9px 10px; border-bottom:1px solid var(--border); text-align:left; }
+    th { color:var(--muted); font-size:12px; }
+    .task-list { display:grid; gap:8px; max-height:340px; overflow:auto; margin-top:10px; }
+    .task { padding:12px; border-radius:12px; background:var(--card-2); border:1px solid var(--border); border-left:4px solid var(--accent); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .task.active { border-color:var(--accent); background:#1e2c52; }
+    .task small { color:var(--muted); display:block; margin-top:3px; }
+    .msg { margin-top:10px; font-size:13px; font-weight:600; min-height:18px; }
+    .ok{color:#34d399;} .warn{color:#fbbf24;} .err{color:#f87171;}
+    .footer-credit { text-align:center; color:var(--muted); font-size:12px; margin-top:14px; letter-spacing:.4px; }
+    .hidden { display:none; } .row-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loginView">
+      <div class="card login-box">
+        <div class="brand" style="margin-bottom:14px;"><h1>Transit Bin HHD Portal</h1><span>GitHub Pages HHD Mode</span></div>
+        <div class="tabs">
+          <button id="tabManpower" class="tab active" onclick="switchTab('manpower')">Manpower Login</button>
+          <button id="tabOwner" class="tab" onclick="switchTab('owner')">Owner Login</button>
+        </div>
+        <div id="manpowerForm">
+          <label for="mpCasper">Casper ID</label><input id="mpCasper" placeholder="e.g. 4264040">
+          <label for="mpPass">Password</label><input id="mpPass" type="password" placeholder="Enter your password">
+          <button class="btn" onclick="loginManpower()">Login as Manpower</button>
+        </div>
+        <div id="ownerForm" class="hidden">
+          <label for="ownerId">Owner ID</label><input id="ownerId" placeholder="Enter Owner ID">
+          <label for="ownerPass">Password</label><input id="ownerPass" type="password" placeholder="Enter Password">
+          <button class="btn green" onclick="loginOwner()">Login as Owner</button>
+        </div>
+        <div id="loginMsg" class="msg"></div>
+      </div>
+      <div class="footer-credit">created by NILKANTHA</div>
+    </div>
+
+    <div id="appView" class="hidden">
+      <div class="topbar">
+        <div class="brand"><h1 id="sessionTitle">HHD Audit Workspace</h1><span id="sessionSub">Connected to HHD_AUDIT_LOG</span></div>
+        <div class="row-actions">
+          <span id="rolePill" class="pill">MANPOWER</span>
+          <button id="btnToggleOwner" class="btn ghost hidden" onclick="toggleOwnerPanel()">Owner Console</button>
+          <button class="btn ghost" onclick="logout()">Logout</button>
+        </div>
+      </div>
+
+      <div id="manpowerStatsCard" class="card">
+        <div class="grid-4">
+          <div class="kpi"><div class="k">My Assigned</div><div id="mpAssigned" class="v">0</div></div>
+          <div class="kpi"><div class="k">My Updated / Completed</div><div id="mpDone" class="v">0</div></div>
+          <div class="kpi"><div class="k">My Pending</div><div id="mpPending" class="v">0</div></div>
+          <div class="kpi"><div class="k">Avg Time / Bin</div><div id="mpAvgTime" class="v">-</div></div>
+        </div>
+      </div>
+
+      <div id="ownerPanel" class="card hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0 0 8px;">Owner Batch & All-Manpower Report</h3><span id="kpiPct" class="pill">0% Done</span>
+        </div>
+        <div class="grid-3">
+          <div class="kpi"><div class="k">Total Assigned</div><div id="kpiTotal" class="v">0</div></div>
+          <div class="kpi"><div class="k">Total Completed</div><div id="kpiDone" class="v">0</div></div>
+          <div class="kpi"><div class="k">Total Pending</div><div id="kpiPending" class="v">0</div></div>
+        </div>
+        <div class="progress-wrap"><div id="kpiBar" class="progress-bar"></div></div>
+
+        <div class="grid-3" style="margin-top:10px;">
+          <div><label>Floor Filter (G1, G2, G3, G4 or blank)</label><input id="cfgFloor" placeholder="G1, G2, G3, G4"></div>
+          <div>
+            <label>Audit Date (Calendar — blank for all)</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input id="cfgDate" type="date" min="2020-01-01" max="2099-12-31">
+              <button type="button" class="btn ghost" style="padding:11px 10px;" onclick="clearAuditDate()">Clear</button>
+            </div>
+          </div>
+          <div><label>Batch Size</label><input id="cfgSize" type="number" value="150"></div>
+        </div>
+        <div class="grid-2">
+          <div><label>Casper IDs</label><input id="cfgCaspers" placeholder="4264040, 4165437"></div>
+          <div><label>HHD Device IDs</label><input id="cfgHhds" placeholder="HHD-01, HHD-02"></div>
+        </div>
+        <div class="row-actions" style="margin-top:10px;">
+          <button class="btn green" style="width:auto;" onclick="runCreateBatches()">Create & Assign Batches</button>
+          <button class="btn ghost" style="padding:12px 14px;" onclick="loadOwnerReport()">Refresh Report</button>
+        </div>
+        <div id="ownerMsg" class="msg"></div>
+        <div style="overflow:auto;">
+          <table>
+            <thead><tr><th>Casper ID</th><th>Name</th><th>Assigned</th><th>Completed</th><th>Pending</th><th>Log Rows</th><th>Avg Time</th><th>Last Bin Time</th></tr></thead>
+            <tbody id="ownerReportBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;">Scan / Submit Audit</h3>
+        <div class="grid-2">
+          <div><label>Bin / Location</label><input id="bin" placeholder="PLT-G4-P01-A01-01" onkeydown="onBinKey(event)" onblur="lookupBin()"></div>
+          <div><label>WID</label><input id="wid" placeholder="XI12345" onkeydown="scanNext(event,'phyQty')"></div>
+        </div>
+        <div class="grid-4">
+          <div><label>System Qty</label><input id="sysQty" type="number" min="0" value="0" oninput="calcShortage()"></div>
+          <div><label>Physical Qty</label><input id="phyQty" type="number" min="0" value="0" oninput="calcShortage()" onkeydown="scanSubmit(event)"></div>
+          <div><label>Shortage Qty</label><input id="shortageQty" type="number" value="0" readonly class="readonly-box"></div>
+          <div>
+            <label>Audit Remarks</label>
+            <select id="remark">
+              <option value="📍 Same Location Available">Same Location Available</option>
+              <option value="🗄️ No Inventory">No Inventory</option>
+              <option value="↩️ Clear From Other Location">Clear From Other Location</option>
+              <option value="🚚 Product Not Found (Variance Pending Due to Transit)">Product Not Found (Variance Pending Due to Transit)</option>
+              <option value="✅ Product Not Found (Variance Done)">Product Not Found (Variance Done)</option>
+            </select>
+          </div>
+        </div>
+        <div id="lookupMsg" class="msg warn"></div>
+        <button class="btn green" onclick="submitAudit()">Submit Audit</button>
+        <div id="auditMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <h3 style="margin:0;">Assigned Tasks (<span id="taskCount">0</span>)</h3>
+          <button class="btn ghost" onclick="loadTasks()">Reload</button>
+        </div>
+        <div id="taskList" class="task-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+    const API_KEY = 'CHANGE_THIS_TO_A_STRONG_SECRET_KEY';
+    const SESSION = { role:null, id:'', password:'', name:'' };
+    let currentTask = null, lastLookedBin = '';
+
+    async function api(action, extra = {}) {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ apiKey:API_KEY, action, role:SESSION.role, authId:SESSION.id, password:SESSION.password, ...extra })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || data.message || 'Request failed');
+      return data;
+    }
+
+    function switchTab(mode) {
+      const isMp = mode === 'manpower';
+      tabManpower.classList.toggle('active', isMp); tabOwner.classList.toggle('active', !isMp);
+      manpowerForm.classList.toggle('hidden', !isMp); ownerForm.classList.toggle('hidden', isMp);
+      setMsg('loginMsg', '', '');
+    }
+    function setMsg(id, text, cls) { const el = document.getElementById(id); el.className = 'msg ' + (cls || ''); el.textContent = text; }
+    function beep(ok) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.frequency.value = ok ? 880 : 280; gain.gain.value = 0.08; osc.connect(gain); gain.connect(ctx.destination); osc.start();
+        setTimeout(() => { osc.stop(); ctx.close(); }, ok ? 110 : 220);
+      } catch (e) {}
+    }
+    function scanNext(e, id) { if (e.key === 'Enter') { e.preventDefault(); document.getElementById(id).focus(); } }
+    function scanSubmit(e) { if (e.key === 'Enter') { e.preventDefault(); submitAudit(); } }
+    function onBinKey(e) { if (e.key === 'Enter') { e.preventDefault(); lookupBin(() => wid.focus()); } }
+    function clearAuditDate() { cfgDate.value = ''; }
+    function getValidAuditDate_() {
+      const v = (cfgDate.value || '').trim(), m = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return '';
+      const y = Number(m[1]);
+      if (y < 1900 || y > 2100) { cfgDate.value = ''; return ''; }
+      return v;
+    }
+    async function lookupBin(afterCb) {
+      const b = bin.value.trim();
+      if (!b) { currentTask = null; lookupMsg.textContent = ''; if (afterCb) afterCb(); return; }
+      if (b === lastLookedBin && currentTask && currentTask.bin.toLowerCase() === b.toLowerCase()) { if (afterCb) afterCb(); return; }
+      lastLookedBin = b;
+      try {
+        const { found } = await api('lookupBin', { bin: b });
+        if (found) {
+          currentTask = found; wid.value = found.wid; sysQty.value = found.sysQty; phyQty.value = found.sysQty;
+          calcShortage(); setMsg('lookupMsg', `Assigned match found: ${found.batch} (Casper: ${found.assignedCasper || '-'})`, 'ok');
+        } else { currentTask = null; setMsg('lookupMsg', 'Not in pending assignment — keeping your scanned values as-is.', 'warn'); }
+      } catch (err) { setMsg('lookupMsg', err.message, 'err'); }
+      if (afterCb) afterCb();
+    }
+    function calcShortage() {
+      const sys = Number(sysQty.value || 0), phy = Number(phyQty.value || 0), sh = Math.max(0, sys - phy);
+      shortageQty.value = sh;
+      if (phy === 0 && sys > 0) remark.value = '🗄️ No Inventory';
+      else if (sh > 0) remark.value = '🚚 Product Not Found (Variance Pending Due to Transit)';
+      else if (sys > 0 && phy >= sys) remark.value = '📍 Same Location Available';
+    }
+    async function loginManpower() {
+      const cid = mpCasper.value.trim(), pass = mpPass.value.trim();
+      if (!cid || !pass) return setMsg('loginMsg', 'Casper ID and Password are required.', 'err');
+      setMsg('loginMsg', 'Verifying credentials...', '');
+      try {
+        const res = await api('loginManpower', { authId: cid, password: pass });
+        SESSION.role='manpower'; SESSION.id=res.casperId; SESSION.password=pass; SESSION.name=res.name; mpPass.value=''; enterApp();
+      } catch (err) { setMsg('loginMsg', err.message, 'err'); }
+    }
+    async function loginOwner() {
+      const id = ownerId.value.trim(), pass = ownerPass.value.trim();
+      setMsg('loginMsg', 'Verifying...', '');
+      try {
+        await api('loginOwner', { authId: id, password: pass });
+        SESSION.role='owner'; SESSION.id=id; SESSION.password=pass; SESSION.name=id; ownerPass.value=''; enterApp();
+      } catch (err) { setMsg('loginMsg', err.message, 'err'); }
+    }
+    function enterApp() {
+      loginView.classList.add('hidden'); appView.classList.remove('hidden');
+      const isOwner = SESSION.role === 'owner';
+      rolePill.textContent = isOwner ? 'OWNER (FULL ACCESS)' : 'MANPOWER';
+      sessionTitle.textContent = isOwner ? 'Owner Command Center' : `${SESSION.name} (${SESSION.id})`;
+      sessionSub.textContent = isOwner ? 'All manpower performance & batch control' : 'Only your assigned pending bins';
+      btnToggleOwner.classList.toggle('hidden', !isOwner); ownerPanel.classList.toggle('hidden', !isOwner); manpowerStatsCard.classList.toggle('hidden', isOwner);
+      calcShortage(); if (isOwner) loadOwnerReport(); else loadManpowerSummary(); loadTasks();
+    }
+    function logout() { SESSION.role=null; SESSION.id=''; SESSION.password=''; SESSION.name=''; currentTask=null; lastLookedBin=''; appView.classList.add('hidden'); loginView.classList.remove('hidden'); setMsg('loginMsg','',''); }
+    function toggleOwnerPanel() { ownerPanel.classList.toggle('hidden'); }
+    async function loadManpowerSummary() {
+      try { const { data: s } = await api('manpowerSummary'); mpAssigned.textContent=s.assignedTotal||0; mpDone.textContent=s.completed||0; mpPending.textContent=s.pending||0; mpAvgTime.textContent=s.avgTime||'-'; }
+      catch (err) { setMsg('auditMsg', err.message, 'err'); }
+    }
+    async function loadOwnerReport() {
+      try {
+        const { stats: st, rows } = await api('ownerReport');
+        const total=st.total||0, done=st.completed||0, pending=st.pending||0, pct=total?Math.round(done/total*100):0;
+        kpiTotal.textContent=total; kpiDone.textContent=done; kpiPending.textContent=pending; kpiPct.textContent=pct+'% Done'; kpiBar.style.width=pct+'%';
+        ownerReportBody.innerHTML = rows && rows.length
+          ? rows.map(r => `<tr><td><b>${r.casperId}</b></td><td>${r.name}</td><td>${r.total}</td><td style="color:#34d399;"><b>${r.completed}</b></td><td style="color:#fbbf24;">${r.pending}</td><td>${r.logged}</td><td><b>${r.avgTime}</b></td><td>${r.lastTime}</td></tr>`).join('')
+          : '<tr><td colspan="8" style="color:var(--muted);">No assignment data yet.</td></tr>';
+      } catch (err) { setMsg('ownerMsg', err.message, 'err'); }
+    }
+    async function runCreateBatches() {
+      setMsg('ownerMsg', 'Creating batches...', '');
+      try {
+        const res = await api('createBatches', { floorFilter:cfgFloor.value.trim(), dateFilter:getValidAuditDate_(), batchSize:Number(cfgSize.value||150), casperIdsCsv:cfgCaspers.value.trim(), hhdIdsCsv:cfgHhds.value.trim() });
+        setMsg('ownerMsg', `Created ${res.created || 0} assigned rows in ASSIGNMENT sheet.`, 'ok'); loadOwnerReport(); loadTasks();
+      } catch (err) { setMsg('ownerMsg', err.message, 'err'); }
+    }
+    async function loadTasks() {
+      try {
+        const { tasks } = await api('tasks');
+        taskCount.textContent = tasks.length; taskList.innerHTML = '';
+        if (!tasks.length) { taskList.innerHTML = '<div style="color:var(--muted);font-size:13px;">No pending tasks found.</div>'; return; }
+        tasks.forEach(t => {
+          const div = document.createElement('div');
+          div.className = 'task' + (currentTask && currentTask.rowIndex === t.rowIndex ? ' active' : '');
+          div.innerHTML = `<div><b>${t.bin}</b> · WID: <b>${t.wid}</b><small>Batch: ${t.batch} | Floor: ${t.floor} | Casper: ${t.assignedCasper || '-'} | HHD: ${t.hhdId || '-'}</small></div><span class="pill">Qty: ${t.sysQty}</span>`;
+          div.onclick = () => { currentTask=t; lastLookedBin=t.bin; bin.value=t.bin; wid.value=t.wid; sysQty.value=t.sysQty; phyQty.value=t.sysQty; calcShortage(); setMsg('lookupMsg',`Selected: ${t.batch}`,'ok'); phyQty.focus(); };
+          taskList.appendChild(div);
+        });
+      } catch (err) { setMsg('auditMsg', err.message, 'err'); }
+    }
+    async function submitAudit() {
+      const payload = { rowIndex:currentTask?currentTask.rowIndex:null, bin:bin.value.trim(), wid:wid.value.trim(), sysQty:Number(sysQty.value||0), phyQty:Number(phyQty.value||0), remark:remark.value };
+      if (!payload.bin || !payload.wid) { beep(false); return setMsg('auditMsg', 'Bin and WID are required.', 'err'); }
+      setMsg('auditMsg', 'Submitting...', '');
+      try {
+        const { result: res } = await api('submitAudit', { payload });
+        beep(true); setMsg('auditMsg', `Saved to ${res.sheet} (Row ${res.row})! Shortage: ${res.shortage} | Time: ${res.timeTaken || '-'}`, 'ok');
+        currentTask=null; lastLookedBin=''; lookupMsg.textContent=''; bin.value=''; wid.value=''; sysQty.value='0'; phyQty.value='0'; shortageQty.value='0';
+        if (SESSION.role==='owner') loadOwnerReport(); else loadManpowerSummary(); loadTasks(); bin.focus();
+      } catch (err) { beep(false); setMsg('auditMsg', err.message, 'err'); }
+    }
+  </script>
+</body>
+</html>
